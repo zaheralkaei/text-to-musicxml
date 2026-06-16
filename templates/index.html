@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sonata — AI Music Composer</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.5.0/build/opensheetmusicdisplay.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <h1>Sonata</h1>
+      <div class="top-bar-actions">
+        <button class="about-btn" onclick="openAbout()">About</button>
+        <button class="settings-btn" onclick="openSettings()">⚙️ Settings</button>
+      </div>
+    </div>
+    <p class="subtitle">Describe music in natural language, get playable MusicXML</p>
+
+    <!-- About Modal -->
+    <div id="aboutModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeAbout()">
+      <div class="modal-dialog modal-dialog-wide">
+        <div class="modal-header">
+          <h3>About Sonata</h3>
+          <button class="modal-close-btn" onclick="closeAbout()">&times;</button>
+        </div>
+        <div class="modal-body about-body">
+          <div class="about-hero">
+            <h2 class="about-title">&#9833; Sonata</h2>
+            <p class="about-tagline">AI-Powered Music Composition</p>
+            <p class="about-credit">Conceptualized by <strong>Zaher Alkaei</strong></p>
+          </div>
+
+          <div class="about-section">
+            <h4><span class="about-icon">&#9881;</span> How It Works</h4>
+            <ol class="about-steps">
+              <li><strong>Describe</strong> &mdash; Write the music you want in natural language</li>
+              <li><strong>Enrich</strong> &mdash; Sonata detects key, tempo, instruments &amp; mood</li>
+              <li><strong>Compose</strong> &mdash; An AI composer generates your piece in compact notation</li>
+              <li><strong>Render</strong> &mdash; Notation is parsed and converted to standard MusicXML</li>
+              <li><strong>Play &amp; Iterate</strong> &mdash; Hear it live, then refine or modify by chatting</li>
+            </ol>
+          </div>
+
+          <div class="about-section">
+            <h4><span class="about-icon">&#127795;</span> Supported Providers</h4>
+            <div class="about-providers">
+              <div class="provider-badge"><span class="provider-icon">&#128187;</span><span>Ollama</span><span class="provider-note">Local &amp; Free</span></div>
+              <div class="provider-badge"><span class="provider-icon">&#127759;</span><span>OpenRouter</span><span class="provider-note">Multi-model</span></div>
+              <div class="provider-badge"><span class="provider-icon">&#9889;</span><span>OpenAI</span><span class="provider-note">GPT-4o, o3</span></div>
+              <div class="provider-badge"><span class="provider-icon">&#128172;</span><span>Anthropic</span><span class="provider-note">Claude</span></div>
+              <div class="provider-badge"><span class="provider-icon">&#128161;</span><span>Google Gemini</span><span class="provider-note">2.5 Pro/Flash</span></div>
+              <div class="provider-badge"><span class="provider-icon">&#9889;</span><span>Groq</span><span class="provider-note">Ultra-fast</span></div>
+              <div class="provider-badge"><span class="provider-icon">&#129302;</span><span>Together AI</span><span class="provider-note">Open-source</span></div>
+              <div class="provider-badge"><span class="provider-icon">&#128295;</span><span>Custom</span><span class="provider-note">OpenAI-compat</span></div>
+            </div>
+          </div>
+
+          <div class="about-section">
+            <h4><span class="about-icon">&#127925;</span> Features</h4>
+            <div class="about-features">
+              <div class="feature-item"><span class="feature-check">&#10003;</span> Natural language to MusicXML</div>
+              <div class="feature-item"><span class="feature-check">&#10003;</span> Quarter-tone &amp; microtonal (maqam, quarter-tone scales)</div>
+              <div class="feature-item"><span class="feature-check">&#10003;</span> Multi-instrument ensembles with timbre synthesis</div>
+              <div class="feature-item"><span class="feature-check">&#10003;</span> Sustain pedal, dynamics, articulations</div>
+              <div class="feature-item"><span class="feature-check">&#10003;</span> Key-aware, time-signature-aware enrichment</div>
+              <div class="feature-item"><span class="feature-check">&#10003;</span> Conversational iteration &mdash; modify by chatting</div>
+            </div>
+          </div>
+
+          <div class="about-section">
+            <h4><span class="about-icon">&#128736;</span> Built On</h4>
+            <ul class="about-list">
+              <li><strong>OpenSheetMusicDisplay</strong> &mdash; music notation rendering</li>
+              <li><strong>Web Audio API</strong> &mdash; synthesized playback with per-instrument timbre</li>
+              <li><strong>Multiple LLM providers</strong> &mdash; 8 providers supported</li>
+            </ul>
+          </div>
+
+          <p class="about-footer">Version 2.0 &middot; 2025 &middot; Made with &#9829; for music &amp; AI</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeSettings()">
+      <div class="modal-dialog modal-dialog-wide">
+        <div class="modal-header">
+          <h3>&#9881; Settings</h3>
+          <button class="modal-close-btn" onclick="closeSettings()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="settings-grid">
+            <!-- Provider Selection -->
+            <div class="form-group">
+              <label>Model Provider</label>
+              <select id="provider" onchange="onProviderChange()">
+                <option value="ollama">&#128187; Ollama (Local, Free)</option>
+                <option value="openrouter" selected>&#127759; OpenRouter (Multi-model)</option>
+                <option value="openai">&#9889; OpenAI (GPT-4o, o3)</option>
+                <option value="anthropic">&#128172; Anthropic (Claude)</option>
+                <option value="gemini">&#128161; Google Gemini (2.5 Pro/Flash)</option>
+                <option value="groq">&#9889; Groq (Ultra-fast)</option>
+                <option value="together">&#129302; Together AI (Open-source)</option>
+                <option value="custom">&#128295; Custom (OpenAI-compatible)</option>
+              </select>
+              <div id="providerDesc" class="provider-desc">Access 200+ models through a single API. Pay-per-token.</div>
+            </div>
+            <div class="form-group" id="customBaseUrlGroup" style="display:none">
+              <label>Custom Base URL</label>
+              <input type="text" id="customBaseUrl" placeholder="https://api.your-provider.com/v1">
+              <div class="field-hint">Must be OpenAI-compatible (supports /v1/chat/completions)</div>
+            </div>
+            <!-- Model -->
+            <div class="form-group">
+              <label>Model</label>
+              <select id="model"></select>
+              <input type="text" id="customModel" placeholder="Or type a custom model name...">
+            </div>
+            <!-- API Key -->
+            <div class="form-group" id="apiKeyGroup">
+              <label id="apiKeyLabel">API Key</label>
+              <div class="password-field">
+                <input type="password" id="apiKey" placeholder="sk-...">
+                <button class="password-toggle" onclick="toggleApiKeyVisibility()" title="Show/hide API key">&#128065;</button>
+              </div>
+            </div>
+            <!-- Test Connection -->
+            <div class="form-group settings-actions">
+              <button id="testConnBtn" class="btn-secondary" onclick="testConnection()" title="Send a quick test request to verify your settings work">🔌 Test Connection</button>
+              <span id="testConnResult"></span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="modal-cancel-btn" onclick="closeSettings()">Cancel</button>
+          <button class="modal-save-btn" onclick="saveSettings()">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-section">
+      <div class="config-section">
+        <div class="config-row">
+          <div class="form-group">
+            <label>Key</label>
+            <select id="keyFifths">
+              <option value="-7">Cb</option><option value="-6">Gb</option>
+              <option value="-5">Db</option><option value="-4">Ab</option>
+              <option value="-3">Eb</option><option value="-2">Bb</option>
+              <option value="-1">F</option>
+              <option value="0" selected>C</option>
+              <option value="1">G</option><option value="2">D</option>
+              <option value="3">A</option><option value="4">E</option>
+              <option value="5">B</option><option value="6">F#</option>
+              <option value="7">C#</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Time</label>
+            <div style="display:flex;gap:0.25rem;align-items:center">
+              <input type="number" id="beats" value="4" min="1" max="16" style="width:3rem">
+              <span>/</span>
+              <select id="beatType" style="width:4rem">
+                <option value="2">2</option><option value="4" selected>4</option>
+                <option value="8">8</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Measures</label>
+            <input type="number" id="numMeasures" value="16" min="4" max="64" style="width:4rem">
+          </div>
+          <div class="form-group">
+            <label>Tempo (BPM)</label>
+            <input type="number" id="tempo" value="100" min="40" max="240" style="width:4.5rem">
+          </div>
+          <div class="form-group">
+            <label>Iterations</label>
+            <select id="iterations">
+              <option value="1">1 (Compose)</option>
+              <option value="2">2 (Compose + Refine)</option>
+              <option value="3">3 (Compose + 2 Refinements)</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="prompt-group">
+        <label for="prompt">Describe your music</label>
+        <textarea id="prompt" rows="3" placeholder="e.g. Compose a melancholic piano piece in D minor..." oninput="onPromptInput()"></textarea>
+        <div id="enrichmentBar" class="enrichment-bar" style="display:none">
+          <span class="enrichment-icon">✨</span>
+          <span id="enrichmentText" class="enrichment-text"></span>
+          <div id="enrichmentChips" class="enrichment-chips"></div>
+          <button class="enrichment-apply" onclick="applyEnrichment()">Apply</button>
+          <button class="enrichment-dismiss" onclick="dismissEnrichment()">✕</button>
+        </div>
+        <div class="ready-prompts">
+          <span class="examples-label">Ready Prompts:</span>
+          <div class="prompt-chips">
+            <button class="chip" onclick="setPrompt('A tender Nocturne for solo piano in Bb major, rubato with flowing arpeggios')">🌸 Nocturne</button>
+            <button class="chip" onclick="setPrompt('12-bar blues shuffling in E with walking bass, tritones, and a wailing turnaround')">🎷 12-Bar Blues</button>
+            <button class="chip" onclick="setPrompt('Maqam Rast string quartet — quarter-tone ornamentation, heterophonic texture, mysterious mood')">🕌 Maqam Quartet</button>
+            <button class="chip" onclick="setPrompt('Hard bop piano trio in F minor — modal vamps, walking bass, brush-style swing')">🎹 Hard Bop</button>
+            <button class="chip" onclick="setPrompt('Lyrical cello and piano in D minor — Russian Romance style, wide intervals, passionate climaxes')">🎻 Russian Romance</button>
+            <button class="chip" onclick="setPrompt('Two-part invention for flute and oboe in A major — sequential imitation, Baroque ornamentation')">📜 Baroque Invention</button>
+            <button class="chip" onclick="setPrompt('Dark cinematic theme building from solo cello to full ensemble, C minor, tremolo strings, epic brass')">🎬 Cinematic Epic</button>
+            <button class="chip" onclick="setPrompt('Phase-shift minimalism in 7/8 — overlapping piano cells that gradually realign')">⏳ Minimalist Shift</button>
+            <button class="chip" onclick="setPrompt('Impressionist piano evoking the sea — parallel chords, whole-tone runs, Debussy-like voicings')">🌊 Sea Impression</button>
+            <button class="chip" onclick="setPrompt('Driving tango for piano and strings — staccato bass, syncopated melody, Argentine fire')">🔥 Argentine Tango</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button id="composeBtn" onclick="compose()">
+          <span id="btnText">Compose</span>
+          <span id="btnSpinner" class="spinner" style="display:none"></span>
+        </button>
+        <button id="stopBtn" onclick="stopCompose()" style="display:none">Stop</button>
+      </div>
+
+      <div id="progress" class="progress" style="display:none"></div>
+      <div id="error" class="error" style="display:none"></div>
+
+      <!-- Real-time Thinking Panel -->
+      <div id="thinkingPanel" class="thinking-panel" style="display:none">
+        <div class="thinking-header" onclick="toggleThinkingPanel()">
+          <span class="thinking-icon">🧠</span>
+          <span class="thinking-title">Thinking</span>
+          <span class="thinking-status" id="thinkingStatus"></span>
+          <span class="thinking-toggle" id="thinkingToggle">▾</span>
+        </div>
+        <div class="thinking-body" id="thinkingBody">
+          <div class="thinking-messages" id="thinkingMessages"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="output-section" style="display:none">
+      <div class="score-header">
+        <h2 id="scoreTitle">Score</h2>
+        <div id="compositionInfo" class="composition-info" style="display:none">
+          <span id="infoKey"></span>
+          <span class="info-sep">|</span>
+          <span id="infoTime"></span>
+          <span class="info-sep">|</span>
+          <span id="infoTempo"></span>
+          <span class="info-sep">|</span>
+          <span id="infoMeasures"></span>
+        </div>
+        <div class="score-controls">
+          <label class="zoom-label">Zoom</label>
+          <input type="range" id="zoomSlider" min="50" max="200" value="100" oninput="onZoomChange(this.value)">
+          <span id="zoomValue" class="zoom-value">100%</span>
+          <span class="controls-sep">|</span>
+          <button id="playBtn" onclick="togglePlay()" disabled>
+            <span id="playText">&#9654; Play</span>
+          </button>
+          <button id="refineBtn" onclick="improve()" disabled title="Iteratively improve the composition">&#9851; Refine</button>
+          <button id="downloadBtn" onclick="downloadMusicXML()" disabled title="Download as MusicXML file">&#11015; Download</button>
+          <span class="key-hint" id="keyHint">Space = Play/Stop</span>
+        </div>
+      </div>
+      <!-- Conversational Iteration Chat (above the score) -->
+      <div id="chatBar" class="chat-bar" style="display:none">
+        <div class="chat-history" id="chatHistory"></div>
+        <div class="chat-input-row">
+          <input type="text" id="chatInput" class="chat-input" placeholder="Modify: add flute, make violin louder in m5-8, remove cello..."
+                 onkeydown="if(event.key==='Enter')sendModify()">
+          <button class="chat-send" onclick="sendModify()" title="Send modification">&#10148;</button>
+        </div>
+      </div>
+      <div id="osmd-container"></div>
+      <div id="playback-bar" style="display:none">
+        <div class="playback-progress" id="playbackProgress" onclick="seekPlayback(event)">
+          <div id="playbackFill" class="playback-fill"></div>
+        </div>
+        <div class="playback-controls">
+          <span id="playbackTime">0:00</span>
+          <span id="playbackBpm" class="playback-bpm"></span>
+          <div class="playback-sliders">
+            <label class="pb-label">Vol <input type="range" id="volumeSlider" min="0" max="100" value="70" oninput="onVolumeChange(this.value)"><span id="volumeVal">70%</span></label>
+            <label class="pb-label">Tempo <input type="range" id="tempoSlider" min="25" max="200" value="100" oninput="onTempoSliderChange(this.value)"><span id="tempoVal">100%</span></label>
+            <label class="pb-label pb-loop"><input type="checkbox" id="loopToggle" onchange="onLoopToggle(this.checked)"> Loop</label>
+          </div>
+          <span id="playbackTotal">0:00</span>
+        </div>
+      </div>
+      <details>
+        <summary>Compact Notation (editable for refinement)</summary>
+        <pre id="compactNotation" contenteditable="true"></pre>
+      </details>
+      <details>
+        <summary>MusicXML Source</summary>
+        <pre id="xmlSource"></pre>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    let currentMusicXML = '';
+    let currentCompactNotation = '';
+    let currentInstruments = [];
+    let currentConfig = {};
+    let osmd = null;
+    let currentZoom = 1.0;
+    let isPlaying = false;
+    let playbackEndTimeout = null;
+    let audioContext = null;
+    let scheduledNodes = [];
+    let playbackStartTime = 0;
+    let playbackTotalDuration = 0;
+    let playbackAnimFrame = null;
+    let activeCompositionId = null;
+    let progressStartTime = null;
+    let progressTimer = null;
+
+    function formatElapsed(ms) {
+      const secs = Math.floor(ms / 1000);
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      return m > 0 ? `${m}:${s.toString().padStart(2, '0')}` : `${s}s`;
+    }
+
+    function startProgressTimer() {
+      progressStartTime = Date.now();
+      const progressDiv = document.getElementById('progress');
+      progressDiv.style.display = 'block';
+      if (progressTimer) clearInterval(progressTimer);
+      progressTimer = setInterval(() => {
+        if (!progressStartTime) return;
+        const elapsed = Date.now() - progressStartTime;
+        const msg = progressDiv.dataset.lastMsg || 'Working...';
+        progressDiv.innerHTML = `<span class="progress-msg">${msg}</span> <span class="progress-timer">${formatElapsed(elapsed)}</span>`;
+      }, 1000);
+    }
+
+    function stopProgressTimer() {
+      if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
+      progressStartTime = null;
+    }
+
+    function updateProgress(msg) {
+      const progressDiv = document.getElementById('progress');
+      progressDiv.dataset.lastMsg = msg;
+      const elapsed = progressStartTime ? Date.now() - progressStartTime : 0;
+      progressDiv.innerHTML = `<span class="progress-msg">${msg}</span> <span class="progress-timer">${formatElapsed(elapsed)}</span>`;
+      progressDiv.style.display = 'block';
+    }
+
+    const ALL_OLLAMA_MODELS = [
+      'llama3','llama3:8b','llama3:70b','llama3.1','llama3.1:8b','llama3.1:70b',
+      'llama3.2','llama3.2:1b','llama3.2:3b','llama3.3','llama3.3:70b',
+      'gemma3','gemma3:1b','gemma3:4b','gemma3:12b','gemma3:27b',
+      'gemma2','gemma2:2b','gemma2:9b','gemma2:27b',
+      'qwen3','qwen3:0.6b','qwen3:1.7b','qwen3:4b','qwen3:8b','qwen3:14b','qwen3:30b',
+      'qwen2.5','qwen2.5:7b','qwen2.5:14b','qwen2.5:32b','qwen2.5:72b',
+      'qwen2.5-coder','qwen2.5-coder:7b','qwen2.5-coder:14b',
+      'mistral','mistral:7b','mistral-nemo','mistral-small','mistral-large',
+      'mixtral','mixtral:8x7b','codestral',
+      'deepseek-r1','deepseek-r1:7b','deepseek-r1:8b','deepseek-r1:14b','deepseek-r1:70b',
+      'phi3','phi3:mini','phi3.5',
+      'command-r','command-r:35b','command-r-plus',
+      'llava','llava:7b',
+      'yi','yi:6b','yi:34b',
+    ];
+    const DEFAULT_OPENROUTER_MODELS = [
+      'qwen/qwen3.6-35b-a3b','qwen/qwen3-235b-a22b',
+      'anthropic/claude-sonnet-4','anthropic/claude-3.5-sonnet',
+      'openai/gpt-4o','openai/gpt-4o-mini',
+      'google/gemini-pro-1.5','google/gemini-2.0-flash-001',
+      'meta-llama/llama-3.1-70b-instruct','meta-llama/llama-3.1-8b-instruct',
+      'deepseek/deepseek-chat','deepseek/deepseek-r1',
+    ];
+
+    const INSTRUMENT_TIMBRE_MAP = {
+      piano: 'piano', violin: 'string', viola: 'string', cello: 'string_bass',
+      bass: 'bass', flute: 'wind', oboe: 'wind', clarinet: 'wind',
+      bassoon: 'bass', horn: 'brass', trumpet: 'brass', guitar: 'plucked',
+      // Multi-word aliases (after .replace(/[^a-z]/g,'') strips spaces/punctuation)
+      doublebass: 'bass', violoncello: 'string_bass', horninf: 'brass',
+      frenchhorn: 'brass', stringbass: 'bass', bassclarinet: 'wind',
+      // Lowercase full names for direct match
+      'double bass': 'bass', violoncello: 'string_bass', 'horn in f': 'brass',
+      'french horn': 'brass', 'string bass': 'bass',
+    };
+
+    function openAbout() {
+      document.getElementById('aboutModal').style.display = 'flex';
+    }
+    function closeAbout() {
+      document.getElementById('aboutModal').style.display = 'none';
+    }
+
+    function openSettings() {
+      const modal = document.getElementById('settingsModal');
+      modal.style.display = 'flex';
+      // Restore saved values
+      const saved = localStorage.getItem('sonata_settings');
+      if (saved) {
+        try {
+          const s = JSON.parse(saved);
+          if (s.provider) document.getElementById('provider').value = s.provider;
+          onProviderChange();
+          if (s.model) {
+            const sel = document.getElementById('model');
+            const opts = Array.from(sel.options).map(o => o.value);
+            if (opts.includes(s.model)) {
+              sel.value = s.model;
+              document.getElementById('customModel').value = '';
+            } else {
+              document.getElementById('customModel').value = s.model;
+            }
+          }
+          if (s.apiKey) document.getElementById('apiKey').value = s.apiKey;
+        } catch {}
+      }
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').style.display = 'none';
+    }
+
+    function saveSettings() {
+      const settings = {
+        provider: document.getElementById('provider').value,
+        model: getSelectedModel(),
+        apiKey: document.getElementById('apiKey').value,
+        customBaseUrl: document.getElementById('customBaseUrl').value,
+      };
+      localStorage.setItem('sonata_settings', JSON.stringify(settings));
+      closeSettings();
+    }
+
+    function toggleApiKeyVisibility() {
+      const input = document.getElementById('apiKey');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function loadSettings() {
+      // Migrate from old 'llm_settings' key if present
+      if (!localStorage.getItem('sonata_settings') && localStorage.getItem('llm_settings')) {
+        localStorage.setItem('sonata_settings', localStorage.getItem('llm_settings'));
+        localStorage.removeItem('llm_settings');
+      }
+      const saved = localStorage.getItem('sonata_settings');
+      if (saved) {
+        try {
+          const s = JSON.parse(saved);
+          if (s.provider) document.getElementById('provider').value = s.provider;
+          onProviderChange();
+          if (s.model) {
+            const sel = document.getElementById('model');
+            const opts = Array.from(sel.options).map(o => o.value);
+            if (opts.includes(s.model)) {
+              sel.value = s.model;
+              document.getElementById('customModel').value = '';
+            } else {
+              document.getElementById('customModel').value = s.model;
+            }
+          }
+          if (s.apiKey) document.getElementById('apiKey').value = s.apiKey;
+          if (s.customBaseUrl) document.getElementById('customBaseUrl').value = s.customBaseUrl;
+        } catch {}
+      } else {
+        onProviderChange();
+      }
+    }
+
+
+    function setPrompt(text) {
+      document.getElementById('prompt').value = text;
+      onPromptInput();  // trigger enrichment
+    }
+
+    // ------------------------------------------------------------------
+    // Prompt enrichment — extract musical parameters via LLM
+    // ------------------------------------------------------------------
+    let _enrichTimer = null;
+    let currentEnrichment = null;   // {extracted, enriched_prompt, config_updates}
+    let appliedEnrichedPrompt = null; // the enriched prompt to send with compose
+
+    function onPromptInput() {
+      // Debounce: wait 600ms after user stops typing, then enrich
+      clearTimeout(_enrichTimer);
+      const text = document.getElementById('prompt').value.trim();
+      if (text.length < 10) {
+        // Too short to enrich — hide bar
+        dismissEnrichment();
+        return;
+      }
+      _enrichTimer = setTimeout(() => enrichPrompt(text), 600);
+    }
+
+    async function enrichPrompt(text) {
+      if (!text) text = document.getElementById('prompt').value.trim();
+      if (text.length < 10) return;
+
+      const provider = document.getElementById('provider').value;
+      const model = getSelectedModel();
+      const apiKey = document.getElementById('apiKey').value;
+      const keyFifths = parseInt(document.getElementById('keyFifths').value);
+      const beats = parseInt(document.getElementById('beats').value);
+      const beatType = parseInt(document.getElementById('beatType').value);
+      const tempo = parseInt(document.getElementById('tempo').value) || 100;
+
+      try {
+        const resp = await fetch('/api/enrich', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            prompt: text, provider, model, api_key: apiKey,
+            base_url: (provider === 'custom') ? document.getElementById('customBaseUrl').value.trim() : null,
+            current_config: { key_fifths: keyFifths, beats, beat_type: beatType, tempo }
+          })
+        });
+        const data = await resp.json();
+        if (data.error || !data.extracted) {
+          // Enrichment failed silently — just don't show the bar
+          console.warn('Enrichment failed:', data.error);
+          return;
+        }
+        currentEnrichment = data;
+        showEnrichment(data);
+      } catch (e) {
+        console.warn('Enrichment request failed:', e);
+      }
+    }
+
+    function showEnrichment(data) {
+      const bar = document.getElementById('enrichmentBar');
+      const textEl = document.getElementById('enrichmentText');
+      const chipsEl = document.getElementById('enrichmentChips');
+      const updates = data.config_updates || {};
+      const ext = data.extracted || {};
+
+      // Build summary text
+      const parts = [];
+      if (ext.key) {
+        const mode = ext.mode ? ` ${ext.mode}` : '';
+        parts.push(`🎵 ${ext.key}${mode}`);
+      }
+      if (ext.time_signature) parts.push(`⏱ ${ext.time_signature}`);
+      if (updates.tempo || (ext.tempo && typeof ext.tempo === 'number'))
+        parts.push(`♩=${updates.tempo || ext.tempo}`);
+      else if (ext.tempo_word) parts.push(`${ext.tempo_word}`);
+      if (ext.instruments && ext.instruments.length > 0)
+        parts.push(`🎻 ${ext.instruments.join(', ')}`);
+      if (ext.style) parts.push(`${ext.style}`);
+      if (ext.mood) parts.push(`${ext.mood}`);
+
+      if (parts.length === 0) {
+        bar.style.display = 'none';
+        return;
+      }
+
+      textEl.textContent = 'Detected: ';
+      // Clear old chips
+      chipsEl.innerHTML = '';
+      parts.forEach(p => {
+        const chip = document.createElement('span');
+        chip.className = 'enrichment-chip';
+        chip.textContent = p;
+        // Highlight if it changes a config value
+        if (updates.key_fifths !== undefined && p.startsWith('🎵')) chip.classList.add('enrichment-chip-change');
+        if ((updates.beats || updates.beat_type) && p.startsWith('⏱')) chip.classList.add('enrichment-chip-change');
+        if (updates.tempo !== undefined && p.startsWith('♩')) chip.classList.add('enrichment-chip-change');
+        if (updates.instruments && p.startsWith('🎻')) chip.classList.add('enrichment-chip-change');
+        chipsEl.appendChild(chip);
+      });
+
+      // Only show Apply if there are config updates to apply
+      const applyBtn = bar.querySelector('.enrichment-apply');
+      if (Object.keys(updates).length > 0) {
+        applyBtn.style.display = '';
+      } else {
+        applyBtn.style.display = 'none';
+      }
+
+      bar.style.display = 'flex';
+    }
+
+    function applyEnrichment() {
+      if (!currentEnrichment) return;
+      const updates = currentEnrichment.config_updates || {};
+
+      // Apply key
+      if (updates.key_fifths !== undefined) {
+        document.getElementById('keyFifths').value = updates.key_fifths;
+        flashSelector('keyFifths');
+      }
+      // Apply time signature
+      if (updates.beats !== undefined) {
+        document.getElementById('beats').value = updates.beats;
+        flashSelector('beats');
+      }
+      if (updates.beat_type !== undefined) {
+        document.getElementById('beatType').value = updates.beat_type;
+        flashSelector('beatType');
+      }
+      // Apply tempo
+      if (updates.tempo !== undefined) {
+        document.getElementById('tempo').value = updates.tempo;
+        flashSelector('tempo');
+      }
+      // Apply ensemble / instruments
+      if (updates.ensemble) {
+        selectEnsembleByName(updates.ensemble);
+      }
+
+      // Store enriched prompt for compose
+      appliedEnrichedPrompt = currentEnrichment.enriched_prompt;
+      dismissEnrichment();
+    }
+
+    function dismissEnrichment() {
+      document.getElementById('enrichmentBar').style.display = 'none';
+      currentEnrichment = null;
+    }
+
+    function flashSelector(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('config-flash');
+      setTimeout(() => el.classList.remove('config-flash'), 1200);
+    }
+
+    function selectEnsembleByName(name) {
+      // No longer uses buttons — instruments come from enrichment/prompt.
+      // This function is kept as a no-op so applyEnrichment() doesn't break.
+    }
+
+    // ---------------------------------------------------------------
+    // Real-time Thinking Panel — SSE streaming progress display
+    // ---------------------------------------------------------------
+
+    let thinkingEventSource = null;
+
+    function toggleThinkingPanel() {
+      const panel = document.getElementById('thinkingPanel');
+      panel.classList.toggle('collapsed');
+    }
+
+    function addThinkingMsg(msg, stage) {
+      const container = document.getElementById('thinkingMessages');
+      // Deduplicate: skip if any recent message has same content (SSE + poll both push)
+      const recentMsgs = container.querySelectorAll('.thinking-msg');
+      const last2 = Array.from(recentMsgs).slice(-2);
+      for (const el of last2) {
+        if (el.textContent.includes(msg)) return;
+      }
+      const now = new Date();
+      const ts = now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+      const div = document.createElement('div');
+      div.className = 'thinking-msg';
+      const stageIcons = {skeleton: '🦴', composing: '🎵', parsing: '📝', assembling: '🔧', critiquing: '🔍', improving: '✨', refining: '✨', modifying: '✏️', done: '✅', error: '❌'};
+      const icon = stageIcons[stage] || '⚙️';
+      div.innerHTML = '<span class="ts">' + ts + '</span> ' + icon + ' ' + msg;
+      container.appendChild(div);
+      // Auto-scroll
+      const body = document.getElementById('thinkingBody');
+      body.scrollTop = body.scrollHeight;
+      // Update status
+      const statusEl = document.getElementById('thinkingStatus');
+      if (stage === 'done') {
+        statusEl.textContent = 'Complete';
+      } else if (stage === 'error') {
+        statusEl.textContent = 'Failed';
+      } else {
+        statusEl.textContent = stage || 'Working...';
+      }
+    }
+
+    function openThinkingPanel() {
+      const panel = document.getElementById('thinkingPanel');
+      panel.style.display = 'block';
+      panel.classList.remove('collapsed');
+      document.getElementById('thinkingMessages').innerHTML = '';
+      document.getElementById('thinkingStatus').textContent = 'Starting...';
+      const icon = document.querySelector('.thinking-icon');
+      if (icon) icon.classList.add('pulse');
+    }
+
+    function closeThinkingPanel() {
+      const icon = document.querySelector('.thinking-icon');
+      if (icon) icon.classList.remove('pulse');
+    }
+
+    function connectSSE(compositionId) {
+      if (thinkingEventSource) {
+        thinkingEventSource.close();
+      }
+      openThinkingPanel();
+      thinkingEventSource = new EventSource('/api/compose/stream/' + compositionId);
+      thinkingEventSource.onmessage = function(event) {
+        try {
+          const data = JSON.parse(event.data);
+          const msg = data.message || data.stage || 'Processing...';
+          addThinkingMsg(msg, data.stage);
+          if (data.stage === 'done' || data.stage === 'error') {
+            thinkingEventSource.close();
+            thinkingEventSource = null;
+            closeThinkingPanel();
+          }
+        } catch(e) {
+          // ignore parse errors for keep-alive comments
+        }
+      };
+      thinkingEventSource.onerror = function() {
+        thinkingEventSource.close();
+        thinkingEventSource = null;
+        closeThinkingPanel();
+      };
+    }
+
+    // ---------------------------------------------------------------
+    // Conversational iteration — modify composition via chat input
+    // ---------------------------------------------------------------
+
+    function addChatMsg(role, text) {
+      const hist = document.getElementById('chatHistory');
+      const div = document.createElement('div');
+      div.className = 'chat-msg chat-msg-' + role;
+      div.textContent = text;
+      hist.appendChild(div);
+      hist.scrollTop = hist.scrollHeight;
+    }
+
+    async function sendModify() {
+      const input = document.getElementById('chatInput');
+      const instruction = input.value.trim();
+      if (!instruction) return;
+      input.value = '';
+
+      addChatMsg('user', instruction);
+      openThinkingPanel();
+      addThinkingMsg('Modifying: ' + instruction, 'modifying');
+      const sendBtn = document.querySelector('.chat-send');
+      sendBtn.disabled = true;
+      input.disabled = true;
+
+      try {
+        const provider = document.getElementById('provider').value;
+        const model = getSelectedModel();
+        const apiKey = document.getElementById('apiKey').value;
+        const customBaseUrl = (provider === 'custom') ? document.getElementById('customBaseUrl').value.trim() : '';
+        const keyFifths = parseInt(document.getElementById('keyFifths').value);
+        const beats = parseInt(document.getElementById('beats').value);
+        const beatType = parseInt(document.getElementById('beatType').value);
+        const numMeasures = parseInt(document.getElementById('numMeasures').value);
+        const tempo = parseInt(document.getElementById('tempo').value);
+        const divisions = computeDivisions(beats, beatType);
+
+        const resp = await fetch('/api/modify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            musicxml: currentMusicXML,
+            composition_text: currentCompactNotation,
+            instruments: currentInstruments.length ? currentInstruments : getSelectedInstruments(),
+            instruction, provider, model, api_key: apiKey,
+            base_url: customBaseUrl || null,
+            key_fifths: keyFifths, beats, beat_type: beatType,
+            divisions, num_measures: numMeasures, tempo,
+          }),
+        });
+
+        const data = await resp.json();
+        if (data.error) {
+          addChatMsg('error', 'Error: ' + data.error);
+          addThinkingMsg('Modification failed', 'error');
+          closeThinkingPanel();
+        } else {
+          currentMusicXML = data.musicxml;
+          currentCompactNotation = data.composition_text;
+          if (data.instruments && data.instruments.length) {
+            currentInstruments = data.instruments.map(i => (typeof i === 'string') ? i : (i.part_name || i.instrument_name || '').toLowerCase());
+          }
+          document.getElementById('compactNotation').textContent = currentCompactNotation;
+          document.getElementById('xmlSource').textContent = currentMusicXML;
+          renderScore(currentMusicXML);
+          const n = data.improvements_applied || 0;
+          addChatMsg('assistant', n > 0
+            ? 'Applied ' + n + ' modification(s). Score updated.'
+            : 'No changes needed for that instruction.');
+          addThinkingMsg(n > 0 ? 'Applied ' + n + ' modification(s)!' : 'No changes needed.', 'done');
+          closeThinkingPanel();
+        }
+      } catch (e) {
+        addThinkingMsg('Network error: ' + e.message, 'error');
+        closeThinkingPanel();
+        addChatMsg('error', 'Network error: ' + e.message);
+      } finally {
+        sendBtn.disabled = false;
+        input.disabled = false;
+        input.focus();
+      }
+    }
+
+    function getSelectedInstruments() {
+      // If an enrichment extracted instruments, use those
+      if (currentInstruments && currentInstruments.length > 0) {
+        return currentInstruments;
+      }
+      // Otherwise, try to extract instruments from the prompt text
+      const prompt = document.getElementById('prompt').value.toLowerCase();
+      const knownInstruments = ['piano', 'violin', 'viola', 'cello', 'double bass', 'bass',
+        'flute', 'oboe', 'clarinet', 'bassoon', 'horn', 'trumpet', 'guitar', 'english horn'];
+      const found = [];
+      for (const inst of knownInstruments) {
+        if (prompt.includes(inst) && !found.includes(inst)) {
+          found.push(inst);
+        }
+      }
+      if (found.length > 0) return found;
+      // Default
+      return ['piano'];
+    }
+
+    function computeDivisions(beats, beatType) {
+      // Choose divisions so all common note values in this time sig
+      // resolve to integer durations.  For beat-type 4: div=2 works.
+      // For beat-type 8 (eighth-note beats): need div=3 so dotted-quarter = 9.
+      // For beat-type 2 (half-note beats): div=4 keeps half=8, quarter=4, eighth=2.
+      if (beatType === 8) return 3;
+      if (beatType === 2) return 4;
+      return 2;
+    }
+
+    async function loadOllamaModels() {
+      const sel = document.getElementById('model');
+      sel.innerHTML = '';
+      let installed = [];
+      try {
+        const r = await fetch('/api/ollama/models');
+        const d = await r.json();
+        installed = d.models || [];
+      } catch {}
+      const seen = new Set();
+      const all = [];
+      installed.forEach(m => { if (!seen.has(m)) { seen.add(m); all.push({n:m, l:m+' ✓'}); }});
+      ALL_OLLAMA_MODELS.forEach(m => { if (!seen.has(m)) { seen.add(m); all.push({n:m, l:m}); }});
+      all.forEach(m => { const o = document.createElement('option'); o.value = m.n; o.textContent = m.l; sel.appendChild(o); });
+    }
+
+    const PROVIDER_MODELS = {
+      ollama: ['llama3', 'llama3.1', 'mistral', 'codellama', 'gemma2', 'qwen2.5', 'phi3', 'deepseek-coder'],
+      openrouter: ['qwen/qwen3.6-35b-a3b', 'deepseek/deepseek-r1-0528', 'anthropic/claude-sonnet-4', 'google/gemini-2.5-flash', 'meta-llama/llama-4-maverick', 'mistralai/mistral-medium-3'],
+      openai: ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-4.1-nano', 'o3', 'o3-mini', 'o4-mini'],
+      anthropic: ['claude-sonnet-4-20250514', 'claude-3.5-sonnet-20241022', 'claude-3.5-haiku-20241022', 'claude-opus-4-20250514'],
+      gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'],
+      groq: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'mixtral-8x7b-32768', 'gemma2-9b-it'],
+      together: ['meta-llama/Llama-3.3-70B-Instruct-Turbo', 'meta-llama/Llama-3.1-8B-Instruct-Turbo', 'mistralai/Mixtral-8x7B-Instruct-v0.1', 'Qwen/Qwen2.5-72B-Instruct'],
+      custom: [],
+    };
+    const PROVIDER_KEY_LABELS = {
+      ollama: '', openrouter: 'OpenRouter API Key', openai: 'OpenAI API Key',
+      anthropic: 'Anthropic API Key', gemini: 'Gemini API Key', groq: 'Groq API Key',
+      together: 'Together API Key', custom: 'API Key',
+    };
+    const PROVIDER_KEY_PLACEHOLDERS = {
+      ollama: '', openrouter: 'sk-or-...', openai: 'sk-...',
+      anthropic: 'sk-ant-...', gemini: 'AIza...', groq: 'gsk_...',
+      together: 'tg_...', custom: 'sk-...',
+    };
+    const PROVIDER_DESCRIPTIONS = {
+      ollama: 'Run models locally on your machine. Free, private, no API key needed.',
+      openrouter: 'Access 200+ models through a single API. Pay-per-token.',
+      openai: 'GPT-4o, o3, and more. Industry-leading reasoning and code.',
+      anthropic: 'Claude models with strong reasoning, analysis, and creative writing.',
+      gemini: 'Google\'s multimodal models. Fast inference, large context windows.',
+      groq: 'Ultra-fast inference for open-source models. Near-instant responses.',
+      together: 'Run open-source models with optimized inference. Cost-effective.',
+      custom: 'Connect to any OpenAI-compatible API endpoint (LM Studio, vLLM, etc.)',
+    };
+
+    function onProviderChange() {
+      const p = document.getElementById('provider').value;
+      const akg = document.getElementById('apiKeyGroup');
+      const cbg = document.getElementById('customBaseUrlGroup');
+      const sel = document.getElementById('model');
+      const keyLabel = document.getElementById('apiKeyLabel');
+      const keyInput = document.getElementById('apiKey');
+      const descEl = document.getElementById('providerDesc');
+
+      // Update provider description
+      if (descEl) descEl.textContent = PROVIDER_DESCRIPTIONS[p] || '';
+
+      // Show/hide API key
+      if (p === 'ollama') {
+        akg.style.display = 'none';
+      } else {
+        akg.style.display = '';
+        keyLabel.textContent = PROVIDER_KEY_LABELS[p] || 'API Key';
+        keyInput.placeholder = PROVIDER_KEY_PLACEHOLDERS[p] || 'sk-...';
+      }
+
+      // Show/hide custom base URL
+      cbg.style.display = (p === 'custom') ? '' : 'none';
+
+      // Populate model dropdown
+      sel.innerHTML = '';
+      const models = PROVIDER_MODELS[p] || [];
+      models.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m; sel.appendChild(o); });
+      if (p === 'ollama') loadOllamaModels();
+
+      // Reset test connection result
+      const testResult = document.getElementById('testConnResult');
+      if (testResult) testResult.textContent = '';
+    }
+
+    async function testConnection() {
+      const provider = document.getElementById('provider').value;
+      const model = getSelectedModel();
+      const apiKey = document.getElementById('apiKey').value;
+      const baseUrl = (provider === 'custom') ? document.getElementById('customBaseUrl').value.trim() : null;
+      const btn = document.getElementById('testConnBtn');
+      const result = document.getElementById('testConnResult');
+
+      // Ollama doesn't need a key
+      if (provider !== 'ollama' && !apiKey) {
+        result.textContent = '✗ Enter an API key first';
+        result.style.color = '#ff6b6b';
+        return;
+      }
+      if (provider === 'custom' && !baseUrl) {
+        result.textContent = '✗ Enter a base URL';
+        result.style.color = '#ff6b6b';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Testing...';
+      result.textContent = '';
+      result.style.color = '#888';
+
+      try {
+        const resp = await fetch('/api/test', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            provider, model, api_key: apiKey, base_url: baseUrl || ''
+          })
+        });
+        const data = await resp.json();
+        if (!data.ok) {
+          result.textContent = '✗ ' + (data.error || 'Unknown error').substring(0, 80);
+          result.style.color = '#ff6b6b';
+        } else {
+          result.textContent = '✓ Connected — ' + data.response;
+          result.style.color = '#4caf50';
+        }
+      } catch (err) {
+        result.textContent = '✗ Network error: ' + err.message.substring(0, 60);
+        result.style.color = '#ff6b6b';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔌 Test Connection';
+      }
+    }
+
+    function getSelectedModel() {
+      return document.getElementById('customModel').value.trim() || document.getElementById('model').value;
+    }
+
+    async function compose() {
+      const prompt = document.getElementById('prompt').value.trim();
+      if (!prompt) return;
+      const provider = document.getElementById('provider').value;
+      const model = getSelectedModel();
+      const apiKey = document.getElementById('apiKey').value;
+      const keyFifths = parseInt(document.getElementById('keyFifths').value);
+      const beats = parseInt(document.getElementById('beats').value);
+      const beatType = parseInt(document.getElementById('beatType').value);
+      const numMeasures = parseInt(document.getElementById('numMeasures').value);
+      const iterations = parseInt(document.getElementById('iterations').value);
+      const instruments = getSelectedInstruments();
+      const tempo = parseInt(document.getElementById('tempo').value) || 100;
+      const divisions = computeDivisions(beats, beatType);
+
+      const btn = document.getElementById('composeBtn');
+      const btnText = document.getElementById('btnText');
+      const spinner = document.getElementById('btnSpinner');
+      const stopBtn = document.getElementById('stopBtn');
+      const errorDiv = document.getElementById('error');
+      const progressDiv = document.getElementById('progress');
+
+      btn.disabled = true; btnText.textContent = 'Composing...'; spinner.style.display = 'inline-block';
+      stopBtn.style.display = 'inline-block';
+      errorDiv.style.display = 'none';
+      startProgressTimer();
+      updateProgress('Starting composition...');
+
+      try {
+        const resp = await fetch('/api/compose', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ prompt, provider, model, api_key: apiKey,
+            key_fifths: keyFifths, beats, beat_type: beatType, divisions,
+            num_measures: numMeasures, iterations, instruments, tempo,
+            enriched_prompt: appliedEnrichedPrompt || null,
+            base_url: (provider === 'custom') ? document.getElementById('customBaseUrl').value.trim() : null })
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.error) {
+          errorDiv.textContent = data.error || `Server error (${resp.status})`;
+          errorDiv.style.display = 'block';
+          btn.disabled = false; btnText.textContent = 'Compose'; spinner.style.display = 'none';
+          stopBtn.style.display = 'none'; stopProgressTimer();
+          return;
+        }
+        activeCompositionId = data.composition_id;
+        connectSSE(data.composition_id);
+        pollProgress(data.composition_id);
+      } catch (e) {
+        errorDiv.textContent = 'Network error: ' + e.message;
+        errorDiv.style.display = 'block';
+        btn.disabled = false; btnText.textContent = 'Compose'; spinner.style.display = 'none';
+        stopBtn.style.display = 'none'; stopProgressTimer();
+      }
+    }
+
+    async function stopCompose() {
+      if (!activeCompositionId) return;
+      if (thinkingEventSource) { thinkingEventSource.close(); thinkingEventSource = null; }
+      closeThinkingPanel();
+      const stopBtn = document.getElementById('stopBtn');
+      stopBtn.disabled = true;
+      stopBtn.textContent = 'Cancelling...';
+      try {
+        const cancelResp = await fetch(`/api/cancel/${activeCompositionId}`, { method: 'POST' });
+        if (!cancelResp.ok) {
+          console.error('Cancel request failed with status:', cancelResp.status);
+        }
+      } catch (e) {
+        console.error('Cancel request failed:', e);
+      }
+      const progressDiv = document.getElementById('progress');
+      progressDiv.textContent = 'Cancelling...';
+    }
+
+    const POLL_MAX_DURATION_MS = 5 * 60 * 1000;  // 5-minute safety cap
+
+    async function pollProgress(id) {
+      const progressDiv = document.getElementById('progress');
+      const btn = document.getElementById('composeBtn');
+      const btnText = document.getElementById('btnText');
+      const spinner = document.getElementById('btnSpinner');
+      const stopBtn = document.getElementById('stopBtn');
+
+      function resetButtons() {
+        btn.disabled = false; btnText.textContent = 'Compose'; spinner.style.display = 'none';
+        stopBtn.style.display = 'none'; stopBtn.disabled = false; stopBtn.textContent = 'Stop';
+        activeCompositionId = null;
+        stopProgressTimer();
+      }
+
+      const pollStart = Date.now();
+      let lastPollStage = '';
+      let lastPollMsg = '';
+
+      async function doPoll() {
+        // Safety: bail out if we've been polling too long
+        if (Date.now() - pollStart > POLL_MAX_DURATION_MS) {
+          document.getElementById('error').textContent = 'Composition timed out (5 min). Try fewer measures or a simpler prompt.';
+          document.getElementById('error').style.display = 'block';
+          progressDiv.style.display = 'none';
+          resetButtons();
+          return;
+        }
+
+        try {
+          const resp = await fetch(`/api/compose/progress/${id}`);
+          if (!resp.ok) {
+            document.getElementById('error').textContent = `Server error (${resp.status}) while checking progress.`;
+            document.getElementById('error').style.display = 'block';
+            resetButtons();
+            return;
+          }
+          const data = await resp.json();
+          if (data.stage === 'done' && data.result) {
+            // Push final thinking messages (SSE may have missed them)
+            if (lastPollStage !== 'assembling') addThinkingMsg('Assembling score...', 'assembling');
+            addThinkingMsg(data.message || 'Composition complete!', 'done');
+            closeThinkingPanel();
+            const res = data.result;
+            currentMusicXML = res.musicxml;
+            currentCompactNotation = res.composition_text || '';
+            currentInstruments = (res.instruments || []).map(i => (typeof i === 'string') ? i : (i.part_name || i.instrument_name || '').toLowerCase());
+            currentConfig = { key_fifths: res.key_fifths, beats: res.beats, beat_type: res.beat_type, divisions: res.divisions, num_measures: res.num_measures, tempo: res.tempo };
+
+            // Update composition info in score header
+            const FIFTHS_TO_KEY = { '-7':'Cb','-6':'Gb','-5':'Db','-4':'Ab','-3':'Eb','-2':'Bb','-1':'F',0:'C',1:'G',2:'D',3:'A',4:'E',5:'B',6:'F#',7:'C#' };
+            const keyLabel = FIFTHS_TO_KEY[String(res.key_fifths)] || 'C';
+            document.getElementById('infoKey').textContent = keyLabel + (res.key_fifths >= 0 ? ' Major' : ' Major');
+            document.getElementById('infoTime').textContent = res.beats + '/' + res.beat_type;
+            document.getElementById('infoTempo').textContent = '\u2669=' + res.tempo;
+            document.getElementById('infoMeasures').textContent = res.num_measures + ' bars';
+            document.getElementById('compositionInfo').style.display = 'flex';
+
+            document.getElementById('compactNotation').textContent = currentCompactNotation;
+            document.getElementById('xmlSource').textContent = currentMusicXML;
+            document.getElementById('output-section').style.display = 'block';
+            document.getElementById('downloadBtn').disabled = false;
+          document.getElementById('playBtn').disabled = false;
+          document.getElementById('refineBtn').disabled = false;
+          document.getElementById('chatBar').style.display = 'block';
+          const elapsed = progressStartTime ? formatElapsed(Date.now() - progressStartTime) : '';
+          progressDiv.innerHTML = `<span class="progress-msg">Done! ${res.iterations_completed} iteration(s) completed.</span> <span class="progress-timer">${elapsed}</span>`;
+          resetButtons();
+          renderScore(currentMusicXML);
+        } else if (data.stage === 'error') {
+          addThinkingMsg(data.error || 'Composition failed', 'error');
+          closeThinkingPanel();
+          document.getElementById('error').textContent = data.error || 'Composition failed';
+          document.getElementById('error').style.display = 'block';
+          progressDiv.style.display = 'none';
+          resetButtons();
+        } else if (data.stage === 'cancelled') {
+          addThinkingMsg('Composition cancelled', 'error');
+          closeThinkingPanel();
+          progressDiv.innerHTML = '<span class="progress-msg">Composition cancelled.</span>';
+          progressDiv.style.display = 'block';
+          resetButtons();
+        } else {
+          updateProgress(data.message || 'Composing...');
+          // Track stage transitions for Thinking Panel (SSE fallback)
+          if (data.stage && data.stage !== lastPollStage || data.message && data.message !== lastPollMsg) {
+            if (data.stage !== lastPollStage) {
+              addThinkingMsg(data.message || data.stage, data.stage || 'composing');
+            }
+            lastPollStage = data.stage || '';
+            lastPollMsg = data.message || '';
+          }
+          setTimeout(() => doPoll(), 1000);
+        }
+      } catch (e) {
+        document.getElementById('error').textContent = 'Polling error: ' + e.message;
+        document.getElementById('error').style.display = 'block';
+        resetButtons();
+      }
+    } // end doPoll
+
+      // Kick off the poll loop
+      doPoll();
+    }
+
+    async function improve() {
+      if (!currentMusicXML || !currentCompactNotation) return;
+      const provider = document.getElementById('provider').value;
+      const model = getSelectedModel();
+      const apiKey = document.getElementById('apiKey').value;
+
+      const btn = document.getElementById('refineBtn');
+      btn.disabled = true;
+      const progressDiv = document.getElementById('progress');
+      startProgressTimer();
+      updateProgress('Analyzing and improving...');
+      openThinkingPanel();
+      addThinkingMsg('Analyzing composition for improvements...', 'critiquing');
+
+      const editedNotation = document.getElementById('compactNotation').textContent;
+
+      try {
+        const resp = await fetch('/api/refine', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ musicxml: currentMusicXML, composition_text: editedNotation,
+            provider, model, api_key: apiKey, ...currentConfig,
+            instruments: currentInstruments.map(i => typeof i === 'string' ? i.toLowerCase() : (i.part_name?.toLowerCase() || 'piano')) })
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.error) {
+          document.getElementById('error').textContent = data.error || 'Refinement failed';
+          document.getElementById('error').style.display = 'block'; return;
+        }
+        currentMusicXML = data.musicxml;
+        currentCompactNotation = data.composition_text || currentCompactNotation;
+        document.getElementById('compactNotation').textContent = currentCompactNotation;
+        document.getElementById('xmlSource').textContent = currentMusicXML;
+        const elapsed = progressStartTime ? formatElapsed(Date.now() - progressStartTime) : '';
+        progressDiv.innerHTML = `<span class="progress-msg">Improved! ${data.improvements_applied || 0} measure(s) updated.</span> <span class="progress-timer">${elapsed}</span>`;
+        addThinkingMsg(`Applied ${data.improvements_applied || 0} improvements!`, 'done');
+        closeThinkingPanel();
+        renderScore(currentMusicXML);
+        document.getElementById('chatBar').style.display = 'block';
+      } catch (e) {
+        addThinkingMsg('Network error: ' + e.message, 'error');
+        closeThinkingPanel();
+        document.getElementById('error').textContent = 'Network error: ' + e.message;
+        document.getElementById('error').style.display = 'block';
+      } finally { btn.disabled = false; stopProgressTimer(); }
+    }
+
+    async function renderScore(xml) {
+      const container = document.getElementById('osmd-container');
+      container.innerHTML = '';
+      // Strip DOCTYPE declaration — OSMD 1.5.0 tries to fetch the DTD URL and fails (500)
+      const cleanXml = xml.replace(/<!DOCTYPE[^>]*>/gi, '');
+      osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(container, {
+        autoResize: true, backend: 'svg', drawTitle: true, drawPartNames: true,
+        drawingParameters: 'default',
+      });
+      try {
+        await osmd.load(cleanXml);
+        osmd.Zoom = currentZoom;
+        await osmd.render();
+      } catch (e) {
+        container.textContent = '';  // Clear previous render
+        const errP = document.createElement('p');
+        errP.className = 'error';
+        errP.textContent = 'Rendering error: ' + (e.message || e);
+        container.appendChild(errP);
+        console.error('OSMD render error:', e);
+      }
+    }
+
+    function onZoomChange(val) {
+      currentZoom = val / 100;
+      document.getElementById('zoomValue').textContent = val + '%';
+      if (osmd) {
+        try {
+          osmd.Zoom = currentZoom;
+          osmd.render();
+        } catch (e) {
+          console.error('OSMD zoom re-render error:', e);
+        }
+      }
+    }
+
+    function downloadMusicXML() {
+      if (!currentMusicXML) return;
+      const blob = new Blob([currentMusicXML], {type: 'application/xml'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'composition.musicxml';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      // Revoke after a short delay so the browser can finish the download
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // =====================================================================
+    // MusicXML Parser — improved with velocity/dynamics/pedal support
+    // =====================================================================
+    function parseNotesFromMusicXML(xml) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xml, 'text/xml');
+      const parts = doc.querySelectorAll('part');
+      const tracks = [];
+      let globalDivisions = 2;
+      let bpm = 100;
+      const metro = doc.querySelector('metronome > per-minute');
+      if (metro) bpm = parseFloat(metro.textContent) || 100;
+      const st = doc.querySelector('sound[tempo]');
+      if (st) bpm = parseFloat(st.getAttribute('tempo')) || bpm;
+
+      const firstDiv = doc.querySelector('attributes > divisions');
+      if (firstDiv) globalDivisions = parseInt(firstDiv.textContent) || 2;
+
+      // Collect pedal events across all parts (they may appear in any part)
+      const pedalEvents = [];
+
+      // Key signature alteration map: fifths value -> {step: alter}
+      // Circle of fifths: 0=C, 1=G, 2=D, 3=A, 4=E, 5=B/Cb, -1=F, -2=Bb, -3=Eb, -4=Ab, -5=Db, -6=Gb, -7=Cb
+      function fifthsToKeyAlter(fifths) {
+        const sharpsOrder = ['F','C','G','D','A','E','B'];
+        const flatsOrder  = ['B','E','A','D','G','C','F'];
+        const map = {};
+        if (fifths > 0) {
+          for (let i = 0; i < fifths && i < 7; i++) map[sharpsOrder[i]] = 1;
+        } else if (fifths < 0) {
+          for (let i = 0; i < -fifths && i < 7; i++) map[flatsOrder[i]] = -1;
+        }
+        return map;
+      }
+
+      parts.forEach((part, partIndex) => {
+        const events = [];
+        let time = 0;
+        let divisions = globalDivisions;
+        let lastMelodicStart = 0;
+        let currentDynamics = 80; // default mf
+        let keyAlterMap = {}; // current key signature alterations per part
+
+        part.querySelectorAll('measure').forEach(measure => {
+          const attrDiv = measure.querySelector('attributes > divisions');
+          if (attrDiv) divisions = parseInt(attrDiv.textContent) || 2;
+
+          // Parse key signature changes
+          const fifthsEl = measure.querySelector('attributes key fifths');
+          if (fifthsEl) {
+            const fifths = parseInt(fifthsEl.textContent) || 0;
+            keyAlterMap = fifthsToKeyAlter(fifths);
+          }
+
+          const children = Array.from(measure.childNodes);
+          children.forEach(child => {
+            if (child.nodeType !== 1) return;
+
+            if (child.tagName === 'note') {
+              const rest = child.querySelector('rest');
+              const pitchEl = child.querySelector('pitch');
+              const duration = parseInt(child.querySelector('duration')?.textContent || '0');
+              const chord = child.querySelector('chord');
+              const staff = parseInt(child.querySelector('staff')?.textContent || '1');
+
+              // Read dynamics from notations
+              const vel = _parseVelocity(child, currentDynamics);
+
+              // Detect <direction> changes to dynamics
+              // (handled separately below)
+
+              if (rest) {
+                if (!chord) {
+                  time += duration;
+                  lastMelodicStart = time;
+                }
+                return;
+              }
+
+              if (pitchEl) {
+                const step = pitchEl.querySelector('step').textContent;
+                const alterVal = pitchEl.querySelector('alter')?.textContent;
+                // When <alter> is absent, apply key signature alteration for this step
+                const alter = alterVal ? parseFloat(alterVal) : (keyAlterMap[step] || 0);
+                const octave = parseInt(pitchEl.querySelector('octave').textContent);
+                const stepMap = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+                // Separate alter into integer part (baked into MIDI note) and fractional part (quarter-tones)
+                const intAlter = Math.trunc(alter);  // e.g., 1 for sharp, -1 for flat, 0 for natural
+                // Fractional alter for microtonal tuning: 0=semitone, 0.5=quarter-sharp, -0.5=quarter-flat
+                const fracAlter = alter - intAlter;  // e.g., 0.5 for quarter-sharp, -0.5 for quarter-flat
+                const midiNote = (octave + 1) * 12 + stepMap[step] + intAlter;
+                // fracAlter in cents: 0.5 alter = 50 cents = half a semitone
+                // For frequency: freq = 440 * 2^((midi + fracAlter - 69) / 12)
+
+                // Detect stem direction, articulations, fermata for expression
+                const hasStaccato = !!child.querySelector('staccato, staccatissimo');
+                const hasAccent = !!child.querySelector('accent, strong-accent');
+                const hasFermata = !!child.querySelector('fermata');
+                let noteVel = vel;
+                if (hasAccent) noteVel = Math.min(127, noteVel * 1.4);
+                if (hasStaccato) noteVel = Math.max(30, noteVel * 0.7);
+                if (hasFermata) noteVel = Math.min(127, noteVel * 1.15);
+
+                if (chord) {
+                  events.push({
+                    midi: midiNote, alter, fracAlter, start: lastMelodicStart, duration,
+                    velocity: noteVel, trackIdx: partIndex, staff,
+                    staccato: hasStaccato, fermata: hasFermata
+                  });
+                } else {
+                  events.push({
+                    midi: midiNote, alter, fracAlter, start: time, duration,
+                    velocity: noteVel, trackIdx: partIndex, staff,
+                    staccato: hasStaccato, fermata: hasFermata
+                  });
+                  lastMelodicStart = time;
+                  time += duration;
+                }
+              } else if (!chord) {
+                time += duration;
+                lastMelodicStart = time;
+              }
+            } else if (child.tagName === 'backup') {
+              const backupDur = parseInt(child.querySelector('duration')?.textContent || '0');
+              time -= backupDur;
+              lastMelodicStart = time;
+            } else if (child.tagName === 'forward') {
+              const forwardDur = parseInt(child.querySelector('duration')?.textContent || '0');
+              time += forwardDur;
+              lastMelodicStart = time;
+            } else if (child.tagName === 'direction') {
+              // Parse dynamics changes
+              const dynMark = child.querySelector('dynamics > *');
+              if (dynMark) {
+                currentDynamics = DYNAMIC_LEVELS[dynMark.localName] || currentDynamics;
+              }
+              // Parse sound tempo changes
+              const soundEl = child.querySelector('sound[tempo]');
+              if (soundEl) {
+                const newBpm = parseFloat(soundEl.getAttribute('tempo'));
+                if (newBpm > 0) {
+                  events.push({ type: 'tempo', start: time, bpm: newBpm, trackIdx: partIndex });
+                }
+              }
+            } else if (child.tagName === 'pedal') {
+              const pedalType = child.getAttribute('type') || 'start';
+              const isChange = child.hasAttribute('line') || pedalType === 'change';
+              pedalEvents.push({
+                type: pedalType === 'start' || pedalType === 'change' || isChange ? 'down' : 'up',
+                start: time, trackIdx: partIndex
+              });
+            }
+          });
+        });
+        if (events.length > 0) tracks.push(events);
+      });
+      return {tracks, divisions: globalDivisions, bpm, pedalEvents};
+    }
+
+    const DYNAMIC_LEVELS = {
+      'pp': 30, 'pianissimo': 30,
+      'p': 50, 'piano': 50,
+      'mp': 65, 'mezzo-piano': 65,
+      'mf': 80, 'mezzo-forte': 80,
+      'f': 100, 'forte': 100,
+      'ff': 118, 'fortissimo': 118,
+      'fff': 126, 'forte-fortissimo': 126,
+    };
+
+    function _parseVelocity(noteEl, defaultVel) {
+      // Look for velocity in <velocity> tag or dynamics
+      const velEl = noteEl.querySelector('velocity');
+      if (velEl) {
+        const v = parseInt(velEl.textContent);
+        if (v > 0 && v <= 127) return v;
+      }
+      return defaultVel;
+    }
+
+
+    // =====================================================================
+    // Synthesizer — multi-oscillator voices with harmonics, filter envelopes,
+    // vibrato, sustain pedal, convolver reverb
+    // =====================================================================
+
+    function noteToFreq(midi, fracOffset) {
+      // midi: integer MIDI note (integer alter already baked in)
+      // fracOffset: fractional semitone offset for microtonal tuning
+      //   0 = standard semitone, 0.5 = quarter-sharp (50 cents), -0.5 = quarter-flat
+      // freq = A440 * 2^((midi + fracOffset - 69) / 12)
+      return 440 * Math.pow(2, (midi + (fracOffset || 0) - 69) / 12);
+    }
+
+    const TIMBRE_PROFILES = {
+      piano: {
+        voices: [
+          { type: 'triangle', gain: 0.34, detune: 0, pitch: 1 },
+          { type: 'sine',     gain: 0.28, detune: 0.3, pitch: 1 },
+          { type: 'sine',     gain: 0.20, detune: -0.2, pitch: 2 },
+          { type: 'sine',     gain: 0.08, detune: 0, pitch: 3 },   // weakened 3rd harmonic (piano partial)
+          { type: 'sine',     gain: 0.04, detune: 0, pitch: 4 },   // 4th partial very quiet
+          { type: 'sine',     gain: 0.012, detune: 0, pitch: 5 },   // 5th barely audible
+          { type: 'sine',     gain: 0.006, detune: 0, pitch: 6 },   // 6th trace shimmer
+        ],
+        filter: { type: 'lowpass', freq: 3500, Q: 0.35, envFreq: 8000, envDecay: 0.08 },
+        adsr: { attack: 0.004, decay: 0.35, sustain: 0.45, release: 0.55 },
+        vibrato: { rate: 0, depth: 0 },
+        // Inharmonicity: higher partials are slightly sharp (real piano strings)
+        inharmonicity: 0.0004,
+        // Frequency-dependent damping multiplier (applied to sustain level)
+        freqDamping: true,
+      },
+      string: {
+        voices: [
+          // Bowed string: sawtooth bow noise + clean sine harmonics, no detune chorus
+          { type: 'sawtooth', gain: 0.14, detune: 0, pitch: 1 },      // bow noise component
+          { type: 'sine',     gain: 0.28, detune: 0, pitch: 1 },       // strong fundamental
+          { type: 'sine',     gain: 0.10, detune: 0, pitch: 2 },       // 2nd harmonic (open string)
+          { type: 'sine',     gain: 0.04, detune: 0, pitch: 3 },       // 3rd harmonic
+          { type: 'sine',     gain: 0.015, detune: 0, pitch: 4 },      // 4th harmonic (faint)
+        ],
+        filter: { type: 'lowpass', freq: 3000, Q: 0.5, envFreq: 5000, envDecay: 0.06 },
+        // Long sustain, slow attack for bow-in, slow release for bow-out
+        adsr: { attack: 0.12, decay: 0.08, sustain: 0.85, release: 0.40 },
+        // Gentle vibrato: slower rate, less depth — natural string vibrato
+        vibrato: { rate: 5.0, depth: 2.0 },
+        inharmonicity: 0,
+        freqDamping: false,
+      },
+      string_bass: {
+        voices: [
+          // Bass string: strong fundamental, sub-octave for body, no detune chorus
+          { type: 'triangle', gain: 0.38, detune: 0, pitch: 1 },
+          { type: 'sine',     gain: 0.28, detune: 0, pitch: 1 },       // strong fundamental
+          { type: 'sine',     gain: 0.14, detune: 0, pitch: 0.5 },     // sub-octave body
+          { type: 'sawtooth', gain: 0.02, detune: 0, pitch: 2 },      // faint upper partial
+        ],
+        filter: { type: 'lowpass', freq: 1800, Q: 0.5, envFreq: 3200, envDecay: 0.06 },
+        adsr: { attack: 0.06, decay: 0.10, sustain: 0.75, release: 0.35 },
+        vibrato: { rate: 3.5, depth: 0.8 },
+        inharmonicity: 0,
+        freqDamping: false,
+      },
+      wind: {
+        voices: [
+          { type: 'sine',     gain: 0.38, detune: 0, pitch: 1 },
+          { type: 'triangle', gain: 0.14, detune: 1.5, pitch: 1 },
+          { type: 'sine',     gain: 0.06, detune: 0, pitch: 2 },
+          { type: 'sine',     gain: 0.025, detune: 0, pitch: 3 },
+        ],
+        filter: { type: 'lowpass', freq: 2200, Q: 0.75, envFreq: 4000, envDecay: 0.04 },
+        adsr: { attack: 0.05, decay: 0.12, sustain: 0.58, release: 0.22 },
+        vibrato: { rate: 5.0, depth: 3.0 },
+        inharmonicity: 0,
+        freqDamping: false,
+      },
+      brass: {
+        voices: [
+          { type: 'sawtooth', gain: 0.22, detune: 0, pitch: 1 },
+          { type: 'square',   gain: 0.07, detune: 4, pitch: 1 },
+          { type: 'sine',     gain: 0.15, detune: 0, pitch: 1 },
+          { type: 'sine',     gain: 0.06, detune: 0, pitch: 2 },
+          { type: 'sine',     gain: 0.02, detune: 0, pitch: 3 },
+        ],
+        filter: { type: 'lowpass', freq: 1600, Q: 1.0, envFreq: 4500, envDecay: 0.07 },
+        adsr: { attack: 0.04, decay: 0.14, sustain: 0.50, release: 0.26 },
+        vibrato: { rate: 4.2, depth: 2.0 },
+        inharmonicity: 0,
+        freqDamping: false,
+      },
+      bass: {
+        voices: [
+          { type: 'triangle', gain: 0.45, detune: 0, pitch: 1 },
+          { type: 'sine',     gain: 0.20, detune: -3, pitch: 1 },
+          { type: 'sine',     gain: 0.08, detune: 0, pitch: 0.5 },
+        ],
+        filter: { type: 'lowpass', freq: 1500, Q: 0.4, envFreq: 2800, envDecay: 0.05 },
+        adsr: { attack: 0.02, decay: 0.16, sustain: 0.50, release: 0.34 },
+        vibrato: { rate: 0, depth: 0 },
+        inharmonicity: 0,
+        freqDamping: false,
+      },
+      plucked: {
+        voices: [
+          { type: 'triangle', gain: 0.34, detune: 0, pitch: 1 },
+          { type: 'sine',     gain: 0.16, detune: 3, pitch: 1 },
+          { type: 'sine',     gain: 0.12, detune: 0, pitch: 2 },
+          { type: 'sine',     gain: 0.05, detune: 0, pitch: 3 },
+          { type: 'sine',     gain: 0.02, detune: 0, pitch: 4 },
+          { type: 'sine',     gain: 0.008, detune: 0, pitch: 5 },
+        ],
+        filter: { type: 'lowpass', freq: 3000, Q: 0.30, envFreq: 9000, envDecay: 0.06 },
+        adsr: { attack: 0.001, decay: 0.35, sustain: 0.08, release: 0.30 },
+        vibrato: { rate: 0, depth: 0 },
+        inharmonicity: 0.0002,
+        freqDamping: true,
+      },
+    };
+
+    const DEFAULT_TIMBRE = TIMBRE_PROFILES.piano;
+
+    function getTimbreForTrack(trackIdx) {
+      const inst = currentInstruments[trackIdx];
+      let instName = null;
+      if (inst) {
+        instName = typeof inst === 'string' ? inst : (inst.part_name || inst.name || '');
+      }
+      if (instName) {
+        const lower = instName.toLowerCase();
+        const key = lower.replace(/[^a-z]/g, '');
+        // Exact match (stripped or full lowercase)
+        const cat = INSTRUMENT_TIMBRE_MAP[key] || INSTRUMENT_TIMBRE_MAP[lower] || null;
+        if (cat && TIMBRE_PROFILES[cat]) return TIMBRE_PROFILES[cat];
+        // Keyword-based partial match for names not in map
+        const kwMap = [
+          [/piano/i, 'piano'], [/violin|fiddle/i, 'string'], [/viola/i, 'string'],
+          [/cello|violoncello/i, 'string_bass'], [/bass/i, 'bass'],
+          [/flute/i, 'wind'], [/oboe/i, 'wind'], [/clarinet/i, 'wind'],
+          [/bassoon/i, 'bass'], [/horn|cor/i, 'brass'], [/trumpet/i, 'brass'],
+          [/guitar/i, 'plucked'],
+        ];
+        for (const [re, timbre] of kwMap) {
+          if (re.test(instName) && TIMBRE_PROFILES[timbre]) return TIMBRE_PROFILES[timbre];
+        }
+      }
+      const fallbacks = ['piano', 'string', 'wind', 'bass', 'brass', 'plucked', 'string_bass'];
+      return TIMBRE_PROFILES[fallbacks[trackIdx % fallbacks.length]];
+    }
+
+
+    // =====================================================================
+    // Impulse response generator for convolution reverb
+    // =====================================================================
+    function generateImpulseResponse(ctx, duration, decay, wetness) {
+      const rate = ctx.sampleRate;
+      const length = Math.floor(rate * duration);
+      const impulse = ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        // Early reflection pattern — simulated room geometry
+        // Discrete echoes at specific delays simulating walls, floor, ceiling
+        const earlyReflections = [
+          { delay: 0.007, amp: 0.52 },
+          { delay: 0.012, amp: 0.38 },
+          { delay: 0.019, amp: 0.32 },
+          { delay: 0.026, amp: 0.28 },
+          { delay: 0.033, amp: 0.22 },
+          { delay: 0.041, amp: 0.18 },
+          { delay: 0.053, amp: 0.14 },
+          { delay: 0.067, amp: 0.10 },
+          { delay: 0.082, amp: 0.07 },
+        ];
+        // Write early reflections explicitly for clarity
+        for (const r of earlyReflections) {
+          const sample = Math.floor(r.delay * rate);
+          // Slight stereo decorrelation — different amplitude per channel
+          const amp = r.amp * (ch === 0 ? 1.0 : 0.92) * wetness;
+          for (let off = 0; off < 4 && sample + off < length; off++) {
+            // Tiny cluster of samples per reflection (simulates surface scattering)
+            data[sample + off] += (Math.random() * 2 - 1) * amp * (1 - off * 0.2);
+          }
+        }
+        // Diffuse tail — shaped noise with exponential decay
+        for (let i = 0; i < length; i++) {
+          const t = i / rate;
+          if (t < 0.06) continue; // early reflections zone handled above
+          // Exponential decay envelope — higher exponent = faster initial rolloff, longer tail
+          const envelope = Math.exp(-t * (decay + 0.3)) * wetness;
+          // Diffusion modulation — create sense of space by varying amplitude
+          const diffusion = 0.7 + 0.3 * Math.sin(t * 3.1 + ch * 1.7);
+          // Random noise with slight low-frequency emphasis (closer to real room response)
+          const noise = Math.random() * 2 - 1;
+          data[i] += noise * envelope * diffusion * 0.6;
+        }
+      }
+      return impulse;
+    }
+
+
+    // =====================================================================
+    // Playback state
+    // =====================================================================
+    let playbackTempo = 1.0;       // multiplier from tempo slider
+    let playbackVolume = 0.7;     // from volume slider
+    let loopPlayback = false;
+    let playbackBeats = 4;         // beats per measure for cursor tracking
+    let playbackBeatType = 4;      // beat type
+    let playbackDivisions = 2;     // divisions per beat
+    let currentMeasureHighlight = -1;
+
+    /** Determine sustain pedal state (up/down) for a given track at a given time (in divisions) */
+    function getPedalStateAt(pedalEvents, trackIdx, timeInDivisions) {
+      let state = 'up';
+      for (const pe of pedalEvents) {
+        if (pe.trackIdx !== trackIdx) continue;
+        if (pe.start > timeInDivisions) break;
+        state = pe.type; // 'down' or 'up'
+      }
+      return state;
+    }
+
+    function onVolumeChange(val) {
+      playbackVolume = val / 100;
+      document.getElementById('volumeVal').textContent = val + '%';
+      if (masterGainNode) {
+        masterGainNode.gain.setTargetAtTime(playbackVolume, audioContext.currentTime, 0.05);
+      }
+    }
+
+    function onTempoSliderChange(val) {
+      playbackTempo = val / 100;
+      document.getElementById('tempoVal').textContent = val + '%';
+      // Show effective BPM
+      const baseBpm = currentConfig.tempo || 100;
+      document.getElementById('playbackBpm').textContent = '\u2669=' + Math.round(baseBpm * playbackTempo);
+    }
+
+    function onLoopToggle(checked) {
+      loopPlayback = checked;
+    }
+
+    function seekPlayback(event) {
+      if (!isPlaying || !playbackTotalDuration) return;
+      const bar = document.getElementById('playbackProgress');
+      const rect = bar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      const seekTime = ratio * playbackTotalDuration;
+      // Restart playback from the seek point
+      const wasPlaying = isPlaying;
+      stopPlayback();
+      if (wasPlaying) startPlaybackFrom(seekTime);
+    }
+
+
+    // =====================================================================
+    // Playback engine
+    // =====================================================================
+    let masterGainNode = null;
+    let convolverNode = null;
+
+    async function togglePlay() {
+      if (isPlaying) { stopPlayback(); return; }
+      await startPlaybackFrom(0);
+    }
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function updatePlaybackProgress() {
+      if (!isPlaying) return;
+      const elapsed = audioContext.currentTime - playbackStartTime;
+      const progress = Math.min(elapsed / playbackTotalDuration, 1);
+      document.getElementById('playbackFill').style.width = (progress * 100) + '%';
+      document.getElementById('playbackTime').textContent = formatTime(elapsed);
+
+      // Measure cursor: compute which measure we're in
+      const baseSpd = 60 / (currentConfig.tempo || 100);
+      const secondsPerDivision = baseSpd / playbackTempo / (playbackDivisions || 2);
+      const divisionsPerMeasure = (playbackBeats || 4) * (playbackDivisions || 2);
+      const secondsPerMeasure = divisionsPerMeasure * secondsPerDivision;
+      if (secondsPerMeasure > 0) {
+        const measureNum = Math.floor(elapsed / secondsPerMeasure);
+        if (measureNum !== currentMeasureHighlight) {
+          clearMeasureHighlight();
+          currentMeasureHighlight = measureNum;
+          highlightMeasure(measureNum);
+        }
+      }
+
+      playbackAnimFrame = requestAnimationFrame(updatePlaybackProgress);
+    }
+
+    function clearMeasureHighlight() {
+      document.querySelectorAll('.measure-highlight').forEach(el => el.remove());
+      currentMeasureHighlight = -1;
+    }
+
+    function highlightMeasure(measureNum) {
+      const container = document.getElementById('osmd-container');
+      if (!container || !osmd) return;
+      // OSMD renders measures as <g> elements inside SVG
+      // Find all measure groups and highlight the matching one
+      const svgs = container.querySelectorAll('svg');
+      svgs.forEach(svg => {
+        const staffLines = svg.querySelectorAll('.staffline, .vex-tabs');
+        // Use OSMD's measure elements - look for MeasureNumberGraphical or measure containers
+        const measureGroups = svg.querySelectorAll('g.measureGroup, g[data-measure]');
+        // Fallback: OSMD typically groups measures as children in the SVG
+        // We'll create a translucent overlay rectangle across the measure column
+      });
+
+      // Simpler approach: add a CSS class overlay using OSMD's cursor API
+      // If OSMD has a cursor, use it; otherwise, overlay a colored div
+      // We'll use a highlight overlay positioned as an absolute div
+      const osmdContainer = document.getElementById('osmd-container');
+      if (!osmdContainer) return;
+
+      // Find the SVG and compute position
+      const svgEl = osmdContainer.querySelector('svg');
+      if (!svgEl) return;
+
+      // Create a highlight bar
+      const highlight = document.createElement('div');
+      highlight.className = 'measure-highlight';
+      highlight.dataset.measure = measureNum;
+      osmdContainer.appendChild(highlight);
+
+      // Try to use OSMD's internal measure boxes to position the highlight
+      try {
+        // OSMD exposes measure boundaries via its internal GraphicalMusicSheet
+        const gms = osmd?.graphic?.getGraphicalMusicSheet?.() || osmd?.GraphicalMusicSheet;
+        if (gms && gms.MeasureList && gms.MeasureList[measureNum]) {
+          const firstStaff = gms.MeasureList[measureNum][0];
+          if (firstStaff) {
+            const bbox = {
+              x: firstStaff.PositionAndShape?.AbsolutePosition?.x || firstStaff.boundingRect?.x,
+              y: firstStaff.PositionAndShape?.AbsolutePosition?.y || firstStaff.boundingRect?.y,
+              w: firstStaff.PositionAndShape?.Data?.width || firstStaff.boundingRect?.width,
+              h: firstStaff.PositionAndShape?.Data?.height || firstStaff.boundingRect?.height,
+            };
+            if (bbox.x !== undefined && bbox.w) {
+              const svgWidth = parseFloat(svgEl.getAttribute('width')) || svgEl.clientWidth || 1;
+              const svgHeight = parseFloat(svgEl.getAttribute('height')) || svgEl.clientHeight || 1;
+              // OSMD uses its own coordinate system, scale to pixels
+              const scaleX = svgEl.clientWidth / svgWidth;
+              highlight.style.left = (bbox.x * scaleX + osmdContainer.scrollLeft) + 'px';
+              highlight.style.top = (bbox.y * scaleX + osmdContainer.scrollTop) + 'px';
+              highlight.style.width = (bbox.w * scaleX) + 'px';
+              highlight.style.height = (bbox.h * scaleX) + 'px';
+            }
+          }
+        }
+      } catch (e) {
+        // Silently fail — cursor highlighting is cosmetic
+      }
+
+      // Auto-scroll to keep the highlighted measure in view
+      if (highlight.offsetLeft !== undefined) {
+        osmdContainer.scrollTo({
+          left: Math.max(0, highlight.offsetLeft - osmdContainer.clientWidth / 3),
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    async function startPlayback() {
+      await startPlaybackFrom(0);
+    }
+
+    async function startPlaybackFrom(seekFrom) {
+      if (!currentMusicXML) return;
+      if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === 'suspended') {
+        await audioContext.resume();
+      }
+
+      const {tracks, divisions, bpm, pedalEvents} = parseNotesFromMusicXML(currentMusicXML);
+      if (!divisions || divisions <= 0 || !bpm || bpm <= 0) {
+        alert('Invalid tempo or divisions in MusicXML.'); return;
+      }
+      const baseSpd = 60 / (bpm * divisions);
+      const spd = baseSpd / playbackTempo;
+
+      const allEvents = [];
+      tracks.forEach((track, tIdx) => track.forEach(e => {
+        e.trackIdx = tIdx;
+        allEvents.push(e);
+      }));
+      if (allEvents.length === 0) { alert('No notes found.'); return; }
+
+      playbackTotalDuration = Math.max(...allEvents.filter(e => !e.type).map(e => (e.start + e.duration) * spd));
+      if (!isFinite(playbackTotalDuration) || playbackTotalDuration <= 0) {
+        alert('Could not determine playback duration.'); return;
+      }
+
+      // Store config for measure cursor tracking
+      playbackBeats = currentConfig.beats || 4;
+      playbackBeatType = currentConfig.beat_type || 4;
+      playbackDivisions = divisions;
+
+      isPlaying = true;
+      document.getElementById('playText').textContent = '■ Stop';
+
+      const playbackBar = document.getElementById('playback-bar');
+      playbackBar.style.display = 'block';
+      document.getElementById('playbackTotal').textContent = formatTime(playbackTotalDuration);
+      document.getElementById('playbackTime').textContent = formatTime(seekFrom);
+      document.getElementById('playbackFill').style.width = (seekFrom / playbackTotalDuration * 100) + '%';
+      // Show effective BPM
+      const effectiveBpm = Math.round((currentConfig.tempo || 100) * playbackTempo);
+      document.getElementById('playbackBpm').textContent = '\u2669=' + effectiveBpm;
+
+      scheduledNodes = [];
+      const startTime = audioContext.currentTime - seekFrom;  // offset for seek
+      playbackStartTime = startTime;
+
+      // --- Master chain: per-note filter → voice gain → panner → dry/reverb → compressor → limiter → master gain → destination ---
+      const compressor = audioContext.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-24, startTime);
+      compressor.knee.setValueAtTime(18, startTime);
+      compressor.ratio.setValueAtTime(3, startTime);
+      compressor.attack.setValueAtTime(0.003, startTime);
+      compressor.release.setValueAtTime(0.12, startTime);
+
+      // Soft limiter to prevent any clipping on dense chords
+      const limiter = audioContext.createDynamicsCompressor();
+      limiter.threshold.setValueAtTime(-6, startTime);
+      limiter.knee.setValueAtTime(6, startTime);
+      limiter.ratio.setValueAtTime(12, startTime);
+      limiter.attack.setValueAtTime(0.001, startTime);
+      limiter.release.setValueAtTime(0.05, startTime);
+
+      masterGainNode = audioContext.createGain();
+      masterGainNode.gain.setValueAtTime(playbackVolume, startTime);
+      compressor.connect(limiter);
+      limiter.connect(masterGainNode);
+      masterGainNode.connect(audioContext.destination);
+      scheduledNodes.push(compressor, limiter, masterGainNode);
+
+      // --- Convolver reverb (generated impulse response with early reflections + diffuse tail) ---
+      convolverNode = audioContext.createConvolver();
+      const impulse = generateImpulseResponse(audioContext, 3.0, 2.5, 0.55);
+      convolverNode.buffer = impulse;
+
+      const reverbSend = audioContext.createGain();
+      reverbSend.gain.setValueAtTime(0.25, startTime);
+
+      const reverbReturn = audioContext.createGain();
+      reverbReturn.gain.setValueAtTime(0.35, startTime);
+
+      const dryGain = audioContext.createGain();
+      dryGain.gain.setValueAtTime(1.0, startTime);
+
+      // Gentle high-pass on reverb return to prevent mud below 100Hz
+      const reverbHP = audioContext.createBiquadFilter();
+      reverbHP.type = 'highpass';
+      reverbHP.frequency.setValueAtTime(100, startTime);
+      reverbHP.Q.setValueAtTime(0.5, startTime);
+
+      // Gentle low-pass on reverb return for warmth (roll off above 8kHz)
+      const reverbLP = audioContext.createBiquadFilter();
+      reverbLP.type = 'lowpass';
+      reverbLP.frequency.setValueAtTime(8000, startTime);
+      reverbLP.Q.setValueAtTime(0.5, startTime);
+
+      reverbSend.connect(convolverNode);
+      convolverNode.connect(reverbHP);
+      reverbHP.connect(reverbLP);
+      reverbLP.connect(reverbReturn);
+      reverbReturn.connect(compressor);
+      dryGain.connect(compressor);
+
+      scheduledNodes.push(convolverNode, reverbSend, reverbReturn, dryGain, reverbHP, reverbLP);
+
+      // --- Stereo panning: per-track + staff-aware for piano ---
+      const panPositions = [-0.4, 0.4, -0.2, 0.3, 0.0, -0.6, 0.2, -0.3];
+
+      // --- Build pedal state (sustain) per track ---
+      const pedalDown = {};  // trackIdx -> boolean
+      const pedalSustainNodes = {};  // trackIdx -> set of gain nodes to hold
+
+      // Sort pedal events by start time
+      const sortedPedals = (pedalEvents || [])
+        .filter(p => p.type === 'down' || p.type === 'up')
+        .sort((a, b) => a.start - b.start);
+
+      // --- Schedule notes ---
+      allEvents.forEach(evt => {
+        if (evt.type === 'tempo') return; // tempo changes not yet applied dynamically
+
+        const ns = startTime + evt.start * spd;
+        const nd = Math.max(evt.duration * spd, 0.04);
+        const fracAlter = evt.fracAlter !== undefined ? evt.fracAlter : (evt.alter !== undefined ? evt.alter - Math.trunc(evt.alter) : 0);
+        const freq = noteToFreq(evt.midi, fracAlter);
+        const vel = evt.velocity / 127;
+        const profile = getTimbreForTrack(evt.trackIdx);
+        const panVal = panPositions[evt.trackIdx % panPositions.length];
+
+        // For grand staff piano: bass staff shifted slightly left, treble right
+        let staffPan = panVal;
+        if (evt.staff === 2) staffPan = Math.max(-1, panVal - 0.25);
+        else if (evt.staff === 1 && panPositions.length > 0) staffPan = Math.min(1, panVal + 0.1);
+
+        const panner = audioContext.createStereoPanner();
+        panner.pan.setValueAtTime(staffPan, ns);
+        panner.connect(dryGain);
+        panner.connect(reverbSend);
+        scheduledNodes.push(panner);
+
+        const voiceGain = audioContext.createGain();
+        voiceGain.connect(panner);
+
+        const { attack, decay, sustain, release } = profile.adsr;
+        // Velocity-dependent peak: harder hit = louder + brighter
+        const peakGain = vel * 0.35 + 0.05;  // range: 0.05 (ppp) → 0.40 (fff)
+        // Velocity-dependent ADSR: harder hits have faster attack, slower decay
+        const velAttack = attack * (1.4 - vel * 0.6);
+        const velDecay = decay * (0.7 + vel * 0.5);
+        const velSustain = sustain * (0.6 + vel * 0.5);
+
+        // Shorter release for staccato
+        const actualRelease = evt.staccato ? Math.min(release, 0.06) : release;
+        const actualNoteDur = evt.staccato ? Math.min(nd, nd * 0.4) : nd;
+
+        // Anti-click: micro fade-in ramp (3ms) prevents audible transient pops
+        const fadeIn = 0.003;
+
+        // Frequency-dependent damping: higher notes decay faster, sustain less
+        // (mimics real piano — low strings ring longer than high strings)
+        let freqDampFactor = 1.0;
+        if (profile.freqDamping) {
+          // MIDI 60 = middle C. Below 60 sustains more, above sustains less
+          const midiOffset = evt.midi - 60;
+          freqDampFactor = Math.max(0.6, Math.min(1.15, 1.0 + midiOffset * 0.005));
+        }
+        const adjustedSustain = Math.min(0.95, velSustain * freqDampFactor);
+        const adjustedDecay = velDecay / Math.sqrt(freqDampFactor);
+
+        // ADSR envelope with anti-click fade-in and velocity shaping
+        voiceGain.gain.setValueAtTime(0, ns);
+        voiceGain.gain.linearRampToValueAtTime(peakGain, ns + fadeIn);
+        voiceGain.gain.linearRampToValueAtTime(peakGain, ns + Math.max(fadeIn, velAttack));
+        voiceGain.gain.setTargetAtTime(peakGain * adjustedSustain, ns + Math.max(fadeIn, velAttack), Math.max(adjustedDecay, 0.01));
+
+        // Release starts near end of note, with natural taper
+        const releaseStart = ns + actualNoteDur - actualRelease * 0.2;
+        voiceGain.gain.setTargetAtTime(0, Math.max(ns + velAttack, releaseStart), Math.max(actualRelease * 0.25, 0.02));
+
+        // --- Sustain pedal: defer note release if pedal is down ---
+        // Check if sustain pedal is active for this track at note end
+        const pedalStateAtEnd = getPedalStateAt(sortedPedals, evt.trackIdx, (ns - startTime) / spd + actualNoteDur);
+        if (pedalStateAtEnd === 'down') {
+          // Extend the release — pedal holds the note ringing
+          voiceGain.gain.cancelScheduledValues(releaseStart);
+          voiceGain.gain.setValueAtTime(peakGain * sustain * 0.7, releaseStart);
+          voiceGain.gain.setTargetAtTime(0, releaseStart + 0.8, 0.6);
+        }
+
+        // --- Filter with velocity-dependent brightness envelope ---
+        const filter = audioContext.createBiquadFilter();
+        filter.type = profile.filter.type;
+        filter.Q.setValueAtTime(profile.filter.Q, ns);
+        // Velocity-dependent filter: harder strikes open the filter more (brighter attack)
+        const velFilterOpen = profile.filter.envFreq * (0.6 + vel * 0.6);
+        filter.frequency.setValueAtTime(velFilterOpen, ns);
+        // Higher velocities also keep filter open slightly longer
+        const filterDecay = profile.filter.envDecay * (1.0 + (1.0 - vel) * 0.4);
+        // Frequency-dependent filter sustain: low notes damp less, high notes damp more
+        let filterSustainFreq = profile.filter.freq;
+        if (profile.freqDamping) {
+          // High notes settle to lower filter cutoff
+          const midiOffset = evt.midi - 60;
+          filterSustainFreq = profile.filter.freq * Math.max(0.5, 1.0 - midiOffset * 0.006);
+        }
+        filter.frequency.setTargetAtTime(filterSustainFreq, ns, Math.max(filterDecay, 0.01));
+        filter.connect(voiceGain);
+        scheduledNodes.push(filter);
+
+        // --- Vibrato LFO ---
+        const vib = profile.vibrato;
+        if (vib.rate > 0 && vib.depth > 0) {
+          const lfo = audioContext.createOscillator();
+          lfo.type = 'sine';
+          lfo.frequency.setValueAtTime(vib.rate, ns);
+          const lfoGain = audioContext.createGain();
+          // Vibrato fades in after attack (delayed onset)
+          lfoGain.gain.setValueAtTime(0, ns);
+          lfoGain.gain.setTargetAtTime(vib.depth, ns + attack + 0.05, 0.08);
+          lfo.connect(lfoGain);
+          lfoGain.connect(filter.frequency);  // vibrato modulates filter subtly
+          lfo.start(ns);
+          lfo.stop(ns + actualNoteDur + actualRelease + 0.2);
+          scheduledNodes.push(lfo, lfoGain);
+        }
+
+        // --- Per-voice oscillators with harmonics and inharmonicity ---
+        profile.voices.forEach((v) => {
+          const osc = audioContext.createOscillator();
+          osc.type = v.type;
+          // Apply inharmonicity: higher partials are slightly sharp (real piano strings)
+          // Formula: f_n = n * f0 * sqrt(1 + B * n^2), where B = inharmonicity constant
+          let harmonicPitch = v.pitch || 1;
+          if (profile.inharmonicity && profile.inharmonicity > 0 && harmonicPitch > 1) {
+            const B = profile.inharmonicity;
+            const stretchedRatio = Math.sqrt(1 + B * harmonicPitch * harmonicPitch) / Math.sqrt(1 + B);
+            harmonicPitch = stretchedRatio * (v.pitch || 1);
+          }
+          const voiceFreq = freq * harmonicPitch;
+          osc.frequency.setValueAtTime(voiceFreq, ns);
+          if (v.detune !== 0) {
+            osc.detune.setValueAtTime(v.detune, ns);
+          }
+
+          // Connect vibrato LFO to oscillator frequency for pitch vibrato
+          if (vib.rate > 0 && vib.depth > 0) {
+            const pitchLfo = audioContext.createOscillator();
+            pitchLfo.type = 'sine';
+            pitchLfo.frequency.setValueAtTime(vib.rate, ns);
+            const pitchLfoGain = audioContext.createGain();
+            pitchLfoGain.gain.setValueAtTime(0, ns);
+            pitchLfoGain.gain.setTargetAtTime(vib.depth * 0.6, ns + attack + 0.05, 0.1);
+            pitchLfo.connect(pitchLfoGain);
+            pitchLfoGain.connect(osc.frequency);
+            pitchLfo.start(ns);
+            pitchLfo.stop(ns + actualNoteDur + actualRelease + 0.2);
+            scheduledNodes.push(pitchLfo, pitchLfoGain);
+          }
+
+          const oscGain = audioContext.createGain();
+          // Scale relative gain with velocity + 3ms anti-click fade-in
+          // Velocity also shapes per-voice brightness: louder = slightly more gain on harmonics
+          const velBrightness = 1.0 + (vel - 0.5) * 0.3;  // 0.85 (pp) → 1.15 (ff)
+          const harmMult = (v.pitch && v.pitch > 1) ? velBrightness : 1.0;
+          const oscPeak = v.gain * vel * harmMult;
+          oscGain.gain.setValueAtTime(0, ns);
+          oscGain.gain.linearRampToValueAtTime(oscPeak, ns + 0.003);
+          // Quick settling to steady state — bright attack, settle to sustain
+          oscGain.gain.setTargetAtTime(v.gain * vel * harmMult * 0.88, ns + 0.003, 0.04);
+
+          osc.connect(oscGain);
+          oscGain.connect(filter);
+          osc.start(ns);
+          osc.stop(ns + actualNoteDur + actualRelease + 0.30);
+          scheduledNodes.push(osc, oscGain);
+        });
+
+        scheduledNodes.push(voiceGain);
+      });
+
+      // --- Sustain pedal simulation ---
+      // For piano tracks, find pedal events and extend note releases
+      // Simple approach: when pedal is down, keep a reverb ring by boosting reverb send
+      sortedPedals.forEach(pe => {
+        const ns = startTime + pe.start * spd;
+        if (pe.type === 'down') {
+          reverbSend.gain.setTargetAtTime(0.40, ns, 0.05);
+        } else {
+          reverbSend.gain.setTargetAtTime(0.20, ns, 0.1);
+        }
+      });
+
+      playbackAnimFrame = requestAnimationFrame(updatePlaybackProgress);
+
+      const totalMs = (playbackTotalDuration - seekFrom) * 1000;
+      playbackEndTimeout = setTimeout(() => {
+        if (loopPlayback) {
+          stopPlayback();
+          startPlaybackFrom(0);
+        } else {
+          stopPlayback();
+        }
+      }, totalMs + 300);
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      document.getElementById('playText').textContent = '▶ Play';
+      if (playbackEndTimeout) { clearTimeout(playbackEndTimeout); playbackEndTimeout = null; }
+      if (playbackAnimFrame) { cancelAnimationFrame(playbackAnimFrame); playbackAnimFrame = null; }
+      clearMeasureHighlight();
+
+      // Graceful fade-out to prevent clicks (30ms)
+      let fadeDone = false;
+      if (audioContext && masterGainNode) {
+        try {
+          const now = audioContext.currentTime;
+          masterGainNode.gain.setTargetAtTime(0, now, 0.01);
+          // After 50ms, disconnect everything
+          setTimeout(() => {
+            scheduledNodes.forEach(n => {
+              if (n instanceof OscillatorNode) { try { n.stop(); } catch {} }
+              try { n.disconnect(); } catch {}
+            });
+            scheduledNodes = [];
+            masterGainNode = null;
+            convolverNode = null;
+          }, 60);
+          fadeDone = true;
+        } catch {}
+      }
+
+      if (!fadeDone) {
+        scheduledNodes.forEach(n => {
+          if (n instanceof OscillatorNode) { try { n.stop(); } catch {} }
+          try { n.disconnect(); } catch {}
+        });
+        scheduledNodes = [];
+        masterGainNode = null;
+        convolverNode = null;
+      }
+
+      document.getElementById('playbackFill').style.width = '0%';
+      document.getElementById('playbackTime').textContent = '0:00';
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      // Don't intercept if user is typing in a form field
+      const tag = e.target.tagName.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (currentMusicXML) togglePlay();
+      } else if (e.code === 'Escape') {
+        if (isPlaying) stopPlayback();
+        // Close any open modal
+        const aboutM = document.getElementById('aboutModal');
+        const settingsM = document.getElementById('settingsModal');
+        if (aboutM && aboutM.style.display !== 'none') { closeAbout(); return; }
+        if (settingsM && settingsM.style.display !== 'none') { closeSettings(); return; }
+      }
+    });
+
+    loadSettings();
+  </script>
+</body>
+</html>
